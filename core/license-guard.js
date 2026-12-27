@@ -1,5 +1,5 @@
 /**
- * Pure offline license guard & capability resolver for FDICSignDossier Local v1.0.0.
+ * Pure offline license guard & capability resolver for FDICSignDossier Local v1.0.1.
  * Zero network calls, zero DOM dependencies, 100% ASCII.
  * Formats:
  * - Solo ($29):   FDIC-SOLO-XXXX-XXXX-CCCC

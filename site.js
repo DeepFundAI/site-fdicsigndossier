@@ -64,12 +64,15 @@ function renderTables() {
   document.getElementById('wbTierCap').textContent = `${pdfShown} / ${s.totalPages}`;
 
   const pageRows = d.pages.map((p) => {
-    const signTxt = p.hasVisibleOfficialDigitalSign ? 'Official Sign OK' : p.hasLegacyMemberFdicOnly ? 'Legacy Only' : p.requiresOfficialSign ? 'Missing' : 'N/A';
-    const ndTxt = !p.hasNonDepositContext ? 'N/A' : p.hasCompleteNonDepositTrio ? 'Trio Complete' : p.hasVisibleNonDepositSignage ? 'Incomplete' : 'Missing';
-    const baasTxt = !p.isFintechPassThroughContext ? 'N/A' : p.fintechDisclosureComplete ? 'Complete' : 'Disclosure Gaps';
+    const signTxt = p.fetchFailed ? 'Fetch Failed / Skipped' : p.hasVisibleOfficialDigitalSign ? 'Official Sign OK' : p.hasLegacyMemberFdicOnly ? 'Legacy Only' : p.requiresOfficialSign ? 'Missing' : 'N/A';
+    const ndTxt = p.fetchFailed ? 'Skipped' : !p.hasNonDepositContext ? 'N/A' : p.hasCompleteNonDepositTrio ? 'Trio Complete' : p.hasVisibleNonDepositSignage ? 'Incomplete' : 'Missing';
+    const baasTxt = p.fetchFailed ? 'Skipped' : !p.isFintechPassThroughContext ? 'N/A' : p.fintechDisclosureComplete ? 'Complete' : 'Disclosure Gaps';
+    const signCell = p.fetchFailed
+      ? `<span class="tag tag-critical">Fetch Failed / Skipped</span><div class="sub">HTTP ${esc(p.fetchStatus ?? 0)} unreachable</div>`
+      : `Sign: <strong>${esc(signTxt)}</strong><div class="sub">Hidden/Contrast: ${p.hasHiddenOrLowContrastSign ? 'RISK' : 'Clean'}</div>`;
     return `<tr>
       <td><strong>#${p.pageNumber} &middot; ${esc(p.title)}</strong><div class="sub">${esc(p.pageRole)} &middot; ${esc(p.url)}</div></td>
-      <td>Sign: <strong>${esc(signTxt)}</strong><div class="sub">Hidden/Contrast: ${p.hasHiddenOrLowContrastSign ? 'RISK' : 'Clean'}</div></td>
+      <td>${signCell}</td>
       <td>Non-Deposit: <strong>${esc(ndTxt)}</strong><div class="sub">Score: ${p.pageScore}/100</div></td>
       <td>BaaS: <strong>${esc(baasTxt)}</strong><div class="sub">Stack: ${esc(p.detectedPlatforms?.length ? p.detectedPlatforms.join(', ') : 'None')}</div></td>
       <td>${tagFor(p.fetchFailed ? 'fetch_failed' : p.status)}</td>

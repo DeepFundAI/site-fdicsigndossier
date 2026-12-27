@@ -1,5 +1,5 @@
 /**
- * Pure-local vector A4 White-Label PDF Dossier generator for FDICSignDossier Local v1.0.0
+ * Pure-local vector A4 White-Label PDF Dossier generator for FDICSignDossier Local v1.0.1
  * (US FDIC 12 CFR Part 328 -- 12 CFR \u00a7\u00a7 328.4 / 328.5 / 328.102, Final Rule 91 FR 3801).
  * Zero DOM dependencies, zero network calls, 100% ASCII source.
  *
@@ -93,18 +93,30 @@ export async function generateFdicDossierPdf(dossierOrOpts, maybeOptions) {
     explicitProfile || brandCheck.normalized.auditProfile || dossier?.auditProfile || 'both'
   );
 
+  // #2064 P1-4: Separate Agency White-Label ($49), Solo ($29), and Free Preview tiers cleanly.
   const activeBrand = caps.allowWhiteLabel
     ? { ...brandCheck.normalized, auditProfile }
-    : {
-        ...DEFAULT_BRAND_CONFIG,
-        clientName: brandCheck.normalized.clientName || DEFAULT_BRAND_CONFIG.clientName,
-        auditorName: brandCheck.normalized.auditorName || DEFAULT_BRAND_CONFIG.auditorName,
-        contactEmail: DEFAULT_BRAND_CONFIG.contactEmail,
-        projectTitle: 'FDICSignDossier Local -- US 12 CFR Part 328 (91 FR 3801) Preview',
-        agencyName: 'FDICSignDossier Local (Free Preview)',
-        logoDataUrl: '',
-        auditProfile,
-      };
+    : caps.tier === 'solo'
+      ? {
+          ...DEFAULT_BRAND_CONFIG,
+          clientName: brandCheck.normalized.clientName || DEFAULT_BRAND_CONFIG.clientName,
+          auditorName: brandCheck.normalized.auditorName || DEFAULT_BRAND_CONFIG.auditorName,
+          contactEmail: brandCheck.normalized.contactEmail || DEFAULT_BRAND_CONFIG.contactEmail,
+          projectTitle: 'FDICSignDossier Local -- US 12 CFR Part 328 (91 FR 3801) Compliance Dossier',
+          agencyName: 'FDICSignDossier Local (Solo Edition)',
+          logoDataUrl: '',
+          auditProfile,
+        }
+      : {
+          ...DEFAULT_BRAND_CONFIG,
+          clientName: brandCheck.normalized.clientName || DEFAULT_BRAND_CONFIG.clientName,
+          auditorName: brandCheck.normalized.auditorName || DEFAULT_BRAND_CONFIG.auditorName,
+          contactEmail: DEFAULT_BRAND_CONFIG.contactEmail,
+          projectTitle: 'FDICSignDossier Local -- US 12 CFR Part 328 (91 FR 3801) Preview',
+          agencyName: 'FDICSignDossier Local (Free Preview)',
+          logoDataUrl: '',
+          auditProfile,
+        };
 
   const fullBuilt = buildFdicDossier(dossier, activeBrand, {
     auditProfile,

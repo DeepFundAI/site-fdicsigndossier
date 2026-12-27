@@ -1,6 +1,6 @@
 /**
- * FDICSignDossier Local v1.0.0 -- Core Dossier Model, Strict Brand Validation (zero .slice() truncation),
- * Strict Contact Email PII Guard (#2035 P2-2: blocks compact non-delimited & delimited intl phones),
+ * FDICSignDossier Local v1.0.1 -- Core Dossier Model, Strict Brand Validation (zero .slice() truncation),
+ * Strict Contact Email PII Guard (#2035 P2-2 + #2064 P2-2: blocks compact, non-plus delimited & letter-adjacent phones),
  * Strict Batch Snapshot Validation, Full-Chain PII Scrubbing, Tier Slicing, and SHA-256 Fingerprinting.
  * Pure ES Module (zero DOM dependencies, zero network calls, 100% ASCII source).
  */
@@ -60,21 +60,39 @@ const EXTRA_WINANSI_CODES = new Set([
   0x2022, 0x2026, 0x20ac, 0x2122,
 ]);
 
-// #2035 P2-2 + #1969 P1-4: Strict phone/SSN PII bypass check in email local-part and domain-part.
-// Makes +\d{1,3} separator OPTIONAL so compact non-delimited international numbers
-// (qa+436641234567@example.at, qa+41791234567@example.ch, qa+442079460958@example.co.uk, +49..., +1...)
-// AND dotted/underscored/dashed numbers are ALL blocked while normal emails pass.
+// #2035 P2-2 + #1969 P1-4 + #2064 P2-2: Strict phone/SSN PII bypass check in email local-part and domain-part.
+// Blocks +cc compact/delimited phones, 00<cc>, DE 01[567], UK 07xxx, non-plus delimited country-code phones
+// (qa_49.30.1234567@example.de, qa-44-20-7946-0958@example.co.uk), and letter-adjacent 10-14 digit runs
+// (user4155550199@example.com), while allowing legitimate addresses (compliance2026@firstmetro.bank).
 const LOCAL_PART_EMBEDDED_PHONE_RE = new RegExp(
   [
-    '\\+[1-9]\\d{0,2}(?:[._-]?\\d){7,13}(?:$|[._+-])',
-    '(?:^|[A-Za-z._+-])00[1-9]\\d{0,2}(?:[._-]?\\d){7,13}(?:$|[._+-])',
-    '(?:^|[A-Za-z._+-])\\d{3}[._-]\\d{3}[._-]\\d{4}(?:$|[._+-])',
-    '(?:^|[A-Za-z._+-])\\d{3}-\\d{2}-\\d{4}(?:$|[._+-])',
-    '(?:^|[A-Za-z._+-])01[567]\\d(?:[._-]?\\d){6,9}(?:$|[._+-])',
-    '(?:^|[A-Za-z._+-])0[2-9]\\d{1,3}[._-]\\d(?:[._-]?\\d){3,9}(?:$|[._+-])',
-    '(?:^|[._+-])1?\\d{10,14}(?:$|[._+-])',
+    '\\+[1-9]\\d{0,2}(?:[._-]?\\d){7,13}(?:$|[A-Za-z._+-])',
+    '(?:^|[A-Za-z._+-])00[1-9]\\d{0,2}(?:[._-]?\\d){7,13}(?:$|[A-Za-z._+-])',
+    '(?:^|[A-Za-z._+-])\\d{3}[._-]\\d{3}[._-]\\d{4}(?:$|[A-Za-z._+-])',
+    '(?:^|[A-Za-z._+-])\\d{3}-\\d{2}-\\d{4}(?:$|[A-Za-z._+-])',
+    '(?:^|[A-Za-z._+-])01[567]\\d(?:[._-]?\\d){6,9}(?:$|[A-Za-z._+-])',
+    '(?:^|[A-Za-z._+-])07\\d{3}[._-]?\\d{6}(?:$|[A-Za-z._+-])',
+    '(?:^|[A-Za-z._+-])0[2-9]\\d{1,3}[._-]\\d(?:[._-]?\\d){3,9}(?:$|[A-Za-z._+-])',
+    '(?:^|[A-Za-z._+-])\\d{10,14}(?:$|[A-Za-z._+-])',
   ].join('|')
 );
+
+function hasEmbeddedDelimitedPhone(segment) {
+  const s = String(segment || '');
+  if (/(?<!\d)\d{10,14}(?!\d)/.test(s)) return true;
+  const multiSepRe = /\d+(?:[._-]\d+){2,}/g;
+  let m;
+  while ((m = multiSepRe.exec(s)) !== null) {
+    const digits = m[0].replace(/\D/g, '');
+    if (digits.length >= 9 && digits.length <= 15) return true;
+  }
+  const singleSepRe = /\d+[._-]\d+/g;
+  while ((m = singleSepRe.exec(s)) !== null) {
+    const digits = m[0].replace(/\D/g, '');
+    if (digits.length >= 10 && digits.length <= 15) return true;
+  }
+  return false;
+}
 
 export function isStrictSafeContactEmail(email) {
   if (typeof email !== 'string') return false;
@@ -87,6 +105,8 @@ export function isStrictSafeContactEmail(email) {
   if (!localPart || !domainPart) return false;
   if (LOCAL_PART_EMBEDDED_PHONE_RE.test(localPart)) return false;
   if (LOCAL_PART_EMBEDDED_PHONE_RE.test(domainPart)) return false;
+  if (hasEmbeddedDelimitedPhone(localPart)) return false;
+  if (hasEmbeddedDelimitedPhone(domainPart)) return false;
   if (redactSensitiveSnippets(localPart) !== localPart) return false;
   if (redactSensitiveSnippets(domainPart) !== domainPart) return false;
   return true;
@@ -428,7 +448,7 @@ export function buildFdicDossier(snapshotOrDossier, brandInput, options = {}) {
   const generatedAt = safeScalarString(options.generatedAt || snapshotOrDossier?.generatedAt, new Date().toISOString());
 
   return {
-    schemaVersion: '1.0.0',
+    schemaVersion: '1.0.1',
     product: PRODUCT_NAME,
     version: PRODUCT_VERSION,
     copyrightNotice: COPYRIGHT_NOTICE,

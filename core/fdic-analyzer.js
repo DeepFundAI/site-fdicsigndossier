@@ -1,5 +1,5 @@
 /**
- * FDICSignDossier Local v1.0.0 -- Deterministic Offline US FDIC 12 CFR Part 328
+ * FDICSignDossier Local v1.0.1 -- Deterministic Offline US FDIC 12 CFR Part 328
  * (91 FR 3801) DOM Signage & Pass-Through Disclosure Analyzer + Full-Chain PII Scrubber.
  * Pure ES Module (zero DOM dependencies, zero network calls, 100% ASCII source).
  */
@@ -42,9 +42,9 @@ const SSN_DASHED_RE = /(?<![A-Za-z0-9-])(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!00
 const SSN_SPACED_RE = /\b(?!000|666|9\d\d)\d{3}\s+(?!00)\d{2}\s+(?!0000)\d{4}\b/g;
 const US_PHONE_RE =
   /(?<![A-Za-z0-9-])(?:\+1(?:[\s./_-]?\(?\d{3}\)?[\s./_-]?\d{3}[\s./_-]?\d{4}|\d{10})|\(\d{3}\)\s?\d{3}[\s./_-]\d{4}|\d{3}[\s./_-]\d{3}[\s./_-]\d{4})(?![A-Za-z0-9-])/g;
-// #2035 P2-2: Catch compact non-delimited and delimited international numbers (+436641234567, +41791234567, +442079460958, +49.30.1234567)
+// #2035 P2-2 + #2064 P2-2: Catch compact & delimited intl numbers (+cc, 00<cc>, DE mobile 01[567], UK mobile 07xxx xxxxxx)
 const INTL_PHONE_RE =
-  /(?:(?<![0-9])\+[1-9]\d{0,2}(?:[\s./_-]?\(?\d{1,5}\)?(?:[\s./_-]?\d){6,12}|(?:[\s./_-]?\d){7,13})|(?<![A-Za-z0-9-])(?:00[1-9]\d{0,2}(?:[\s./_-]?\d){7,13}|01[567]\d[\s./_-]\d{3,9}(?:[\s./_-]?\d{1,6})?))(?![A-Za-z0-9-])/g;
+  /(?:(?<![0-9])\+[1-9]\d{0,2}(?:[\s./_-]?\(?\d{1,5}\)?(?:[\s./_-]?\d){6,12}|(?:[\s./_-]?\d){7,13})|(?<![A-Za-z0-9-])(?:00[1-9]\d{0,2}(?:[\s./_-]?\d){7,13}|01[567]\d(?:[\s./_-]?\d){6,9}|07\d{3}[\s./_-]?\d{6}))(?![A-Za-z0-9-])/g;
 const DOB_CONTEXT_RE =
   /\b(?:dob|date\s+of\s+birth)\s*[:=#-]?\s*(?:\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}-\d{2}-\d{2}|[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4})/gi;
 const IBAN_RE = /\b[A-Z]{2}\d{2}[\s-]?(?:[A-Z0-9]{4}[\s-]?){3,6}[A-Z0-9]{1,4}\b/g;
@@ -132,8 +132,9 @@ const UNINSURED_PRODUCT_SUBJECT_RE =
 const FDIC_INSURED_CLAIM_RE =
   /\b(?:fdic[-\s]*(?:insured|backed|protected|guaranteed)|insured\s+by\s+(?:the\s+)?fdic|covered\s+by\s+(?:the\s+)?fdic|backed\s+by\s+the\s+full\s+faith\s+and\s+credit)\b/i;
 
+// #2064 P1-1: Strict FDIC-specific negation only (NEVER swallow "no fees", "no minimum", "without hidden charges", "Not only")
 const CLAUSE_NEGATION_RE =
-  /\b(?:not|never|no|neither|nor|aren['\u2019]t|are\s+not|isn['\u2019]t|is\s+not|do\s+not\s+carry|does\s+not\s+carry|do\s+not\s+cover|does\s+not\s+cover|without|uninsured|excluded\s+from|cannot\s+be\s+insured)\b/i;
+  /\b(?:(?:not|never|no|neither|nor|without)\s+(?:be\s+)?(?:considered\s+)?(?:an?\s+)?(?:fdic[\s-]*insured|insured\s+by\s+(?:the\s+)?fdic|fdic[\s-]*(?:insurance|coverage|protection|backing)|bank\s+deposit|deposit\s+account|protected\s+by\s+(?:the\s+)?fdic|covered\s+by\s+(?:the\s+)?fdic|backed\s+by\s+the\s+full\s+faith\s+and\s+credit)|(?:is|are|was|were)\s+not\s+(?:fdic[\s-]*insured|insured(?:\s+by\s+(?:the\s+)?fdic)?|a\s+deposit|deposits?|bank\s+deposits?|protected\s+by\s+(?:the\s+)?fdic|covered\s+by\s+(?:the\s+)?fdic)|(?:isn['\u2019]t|aren['\u2019]t)\s+(?:fdic[\s-]*insured|insured(?:\s+by\s+(?:the\s+)?fdic)?|a\s+deposit|deposits?)|(?:do|does)\s+not\s+(?:carry|have|provide|offer|include|receive|qualify\s+for)\s+(?:any\s+)?fdic[\s-]*(?:insurance|coverage|protection)|(?:do|does)\s+not\s+(?:cover|insure|protect)\s+[^.!?;]{0,45}\b(?:crypto(?:currency|currencies)?|bitcoin|ethereum|stablecoins?|digital\s+assets?|stocks?|equities|securities|brokerage|investments?|annuities|mutual\s+funds?|non[-\s]?deposit)|excluded\s+from\s+(?:the\s+)?fdic|cannot\s+be\s+(?:fdic[\s-]*)?insured)\b/i;
 
 const FINTECH_NOT_A_BANK_RE =
   /\b(?:is\s+(?:a\s+)?(?:financial\s+technology|fintech)\s+company[^.]{0,50}not\s+a\s+bank|not\s+a\s+bank|not\s+an?\s+fdic[-\s]*insured\s+(?:bank|depository\s+institution)|nonbank\s+fintech)\b/i;
@@ -142,7 +143,45 @@ const FINTECH_PASS_THROUGH_CUE_RE =
   /\b(?:pass[-\s]?through\s+fdic|banking\s+services\s+provided\s+by|through\s+our\s+(?:partner|sponsor)\s+banks?|fdic[-\s]*insured\s+up\s+to\s+\$?250,000|sweep\s+network|baas|fintech)\b/i;
 
 const NAMED_PARTNER_BANK_RE =
-  /\b(?:provided\s+by|held\s+(?:at|by)|issued\s+by|swept\s+to|partner\s+bank[:\s]+)\s*(?:the\s+)?[A-Z][A-Za-z0-9&.,' -]{2,48}\b(?:Bank|N\.?A\.?|National\s+Association|Trust\s+Company|Savings\s+Bank|FSB)\b/;
+  /\b(?:(?:are\s+)?provided\s+by|held\s+(?:at|by)|issued\s+by|swept\s+to|partner\s+bank[:\s]+)\s*(?:the\s+)?((?:[A-Z][A-Za-z0-9'.&-]*)(?:\s+(?:(?:of|and|&|the)\s+)?[A-Z][A-Za-z0-9'.&-]*){0,5}\s*(?:Bank|N\.?A\.?|National\s+Association|Trust\s+Company|Savings\s+Bank|SSB|FSB))\b/g;
+
+// #2064 P1-1: Reject generic placeholder bank phrases ("Our Partner Bank", "Licensed Partner Bank", "FDIC Member Bank", etc.)
+const GENERIC_PARTNER_BANK_TOKENS = new Set([
+  'our', 'the', 'a', 'an', 'any', 'your', 'its', 'their', 'this', 'that', 'these', 'those', 'such', 'certain',
+  'licensed', 'select', 'selected', 'participating', 'designated', 'authorized', 'approved', 'qualified', 'eligible',
+  'fdic', 'fdic-insured', 'member', 'partner', 'partnering', 'sponsor', 'sponsoring', 'program', 'insured',
+  'depository', 'banking', 'third-party', 'third', 'party', 'affiliated', 'affiliate', 'network', 'sweep',
+  'local', 'regional', 'national', 'commercial', 'community', 'chartered', 'regulated', 'federally', 'state',
+  'us', 'u.s', 'u.s.', 'american', 'leading', 'trusted', 'major', 'top', 'multiple', 'various', 'other',
+  'bank', 'banks', 'institution', 'institutions', 'association', 'trust', 'company', 'savings', 'fsb', 'ssb', 'na', 'n.a', 'n.a.',
+  'and', 'or', 'of', 'for', 'with', 'in', '&',
+]);
+
+export function isGenericPartnerBankName(candidateName) {
+  const cleaned = String(candidateName || '').trim();
+  if (!cleaned) return true;
+  const tokens = cleaned
+    .split(/[\s,/]+/)
+    .map((t) => t.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9.]+$/g, '').toLowerCase())
+    .filter(Boolean);
+  if (tokens.length === 0) return true;
+  const substantive = tokens.filter((t) => !GENERIC_PARTNER_BANK_TOKENS.has(t) && !GENERIC_PARTNER_BANK_TOKENS.has(t.replace(/\.$/, '')));
+  return substantive.length === 0;
+}
+
+export function hasValidNamedPartnerBank(text) {
+  const src = String(text || '');
+  if (!src) return false;
+  NAMED_PARTNER_BANK_RE.lastIndex = 0;
+  let m;
+  while ((m = NAMED_PARTNER_BANK_RE.exec(src)) !== null) {
+    const candidate = String(m[1] || '').trim();
+    if (candidate && !isGenericPartnerBankName(candidate)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const BANK_FAILURE_ONLY_RE =
   /\b(?:only\s+(?:covers?|protects?(?:\s+against)?|applies\s+(?:to|in\s+the\s+event\s+of))\s+(?:the\s+)?(?:failure|insolvency)\s+of\s+(?:the\s+)?(?:insured\s+)?(?:partner\s+)?bank|partner\s+bank\s+failure|not\s+(?:the\s+)?failure\s+of\s+(?:the\s+)?(?:fintech|company|platform))\b/i;
@@ -206,10 +245,10 @@ function isLowLegibilitySign(sig) {
   return false;
 }
 
-export function inferPageRole(page) {
-  const explicit = String(page?.pageRole || '').trim().toLowerCase();
-  if (VALID_PAGE_ROLES.has(explicit)) return explicit;
+const STATIC_GENERAL_PATH_RE =
+  /\/(?:about|faq|blog|careers|search|privacy|terms|contact|press|news|help|support)(?:[/?#._-]|$)/i;
 
+export function inferPageRole(page) {
   const url = String(page?.url || '');
   let pathname = '';
   try {
@@ -220,12 +259,19 @@ export function inferPageRole(page) {
   const title = String(page?.title || '').toLowerCase();
   const visibleBody = String(page?.visibleBodyText || '');
   const visibleForms = (Array.isArray(page?.forms) ? page.forms : []).filter((f) => f && f.visible !== false);
+  const hasVisibleAccountOrLoginForm = visibleForms.some((f) => f.isAccountOpeningOrLogin);
+
+  // #2064 P1-5: Force static non-transactional paths (/privacy, /about, /terms, etc.) to 'general'
+  // unless the page actually contains a visible login/account-opening form, even if scanner sent pageRole.
+  if (STATIC_GENERAL_PATH_RE.test(pathname) && !hasVisibleAccountOrLoginForm) {
+    return 'general';
+  }
+
+  const explicit = String(page?.pageRole || '').trim().toLowerCase();
+  if (VALID_PAGE_ROLES.has(explicit)) return explicit;
 
   if (/\/(?:atm|kiosk|web-kiosk|self-service-kiosk)(?:[/?#]|$)/.test(pathname) || /\b(?:atm|web[-\s]?kiosk)\s+screen\b/i.test(title)) {
     return 'atm_kiosk';
-  }
-  if (/\/(?:about|faq|blog|careers|search|privacy|terms|contact|press|news|help|support)(?:[/?#]|$)/.test(pathname)) {
-    return 'general';
   }
   if (/\/(?:login|signin|sign-in|online-banking|auth|log-in)(?:[/?#]|$)/.test(pathname) || /\b(?:sign\s+in|log\s+in|online\s+banking\s+login)\b/i.test(title)) {
     return 'login';
@@ -242,7 +288,7 @@ export function inferPageRole(page) {
   if (page?.fintechSignals?.claimsPassThrough || (FINTECH_PASS_THROUGH_CUE_RE.test(visibleBody) && !OFFICIAL_DIGITAL_SIGN_RE.test(visibleBody))) {
     return 'fintech_marketing';
   }
-  if (visibleForms.some((f) => f.isAccountOpeningOrLogin)) {
+  if (hasVisibleAccountOrLoginForm) {
     return /login|sign\s*in/i.test(`${title} ${pathname}`) ? 'login' : 'deposit_opening';
   }
   if (pathname === '' || pathname === '/' || /^\/index\.html?$/.test(pathname)) {
@@ -334,12 +380,16 @@ export function analyzeFdicPage(rawPage, pageIdx = 0, options = {}) {
   const detectedPlatforms = detectedPlatformObjs.map((s) => s.name);
 
   if (fetchFailed) {
-    const f01 = makeFinding(
-      'FDIC-01',
-      pageMeta,
-      `Same-origin page fetch failed (HTTP status ${fetchStatus ?? 0}); FDIC digital signage reachability could not be verified.`
-    );
-    const filtered = isRuleInProfile(f01.ruleId, auditProfile) ? [f01] : [];
+    const f01 = {
+      ...makeFinding(
+        'FDIC-01',
+        pageMeta,
+        `Same-origin page fetch failed (HTTP status ${fetchStatus ?? 0}); FDIC digital signage reachability could not be verified.`
+      ),
+      isFetchFailure: true,
+    };
+    // #2064 P2-1: Retain fetchFailed alert across ALL auditProfiles (including fintech_baas)
+    const filtered = [f01];
     const pageScore = computeScoreFromFindings(filtered, true);
     return {
       pageId,
@@ -523,10 +573,11 @@ export function analyzeFdicPage(rawPage, pageIdx = 0, options = {}) {
 
   // FDIC-07: Uninsured product FDIC misrepresentation with strict clause-level negation exemption
   // NEVER scan hiddenSignals / hidden drafts!
+  // #2064 P1-1: Never drop scanner-flagged fintechSignals.hasUninsuredImplication === true when visibleSnippets is non-empty
   const visibleFintechSnippets = Array.isArray(fintechSignals.visibleSnippets) ? fintechSignals.visibleSnippets : [];
   const misrepClause = findUninsuredFdicMisrepresentation([visibleBodyText, headerFooterText, ...visibleFintechSnippets]);
-  const rawFlagWithoutSnippets = Boolean(fintechSignals.hasUninsuredImplication) && visibleFintechSnippets.length === 0;
-  if (misrepClause || rawFlagWithoutSnippets) {
+  const hasFlaggedUninsuredImplication = Boolean(fintechSignals.hasUninsuredImplication);
+  if (misrepClause || hasFlaggedUninsuredImplication) {
     allFindings.push(
       makeFinding(
         'FDIC-07',
@@ -563,7 +614,7 @@ export function analyzeFdicPage(rawPage, pageIdx = 0, options = {}) {
       FINTECH_PASS_THROUGH_CUE_RE.test(combinedVisibleText) ||
       FDIC_INSURED_CLAIM_RE.test(combinedVisibleText);
     if (claimsPassThrough) {
-      const namesPartnerBank = Boolean(fintechSignals.namesPartnerBank) || NAMED_PARTNER_BANK_RE.test(combinedVisibleText);
+      const namesPartnerBank = Boolean(fintechSignals.namesPartnerBank) || hasValidNamedPartnerBank(combinedVisibleText);
       if (!namesPartnerBank) {
         fintechDisclosureComplete = false;
         allFindings.push(
@@ -747,7 +798,9 @@ export function recalculateDossierForProfile(dossier, targetProfile) {
   const srcPages = Array.isArray(dossier?.pages) ? dossier.pages : [];
   const recalculatedPages = srcPages.map((p) => {
     const baseFindings = Array.isArray(p.allFindings) ? p.allFindings : Array.isArray(p.findings) ? p.findings : [];
-    const filtered = baseFindings.filter((f) => isRuleInProfile(f.ruleId || f.code, auditProfile));
+    const filtered = p.fetchFailed
+      ? baseFindings
+      : baseFindings.filter((f) => Boolean(f.isFetchFailure) || isRuleInProfile(f.ruleId || f.code, auditProfile));
     const criticalCount = filtered.filter((f) => f.severity === 'critical').length;
     const highCount = filtered.filter((f) => f.severity === 'high').length;
     const mediumCount = filtered.filter((f) => f.severity === 'medium').length;

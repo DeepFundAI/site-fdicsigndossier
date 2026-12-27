@@ -1,4 +1,4 @@
-FDICSignDossier Local v1.0.0 -- Third-Party Software Notices
+FDICSignDossier Local v1.0.1 -- Third-Party Software Notices
 ============================================================
 Copyright (c) 2026 DeepFundAI. Original Work. All Rights Reserved.
 
