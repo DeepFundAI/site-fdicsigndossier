@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'">
+  <title>12 CFR Part 328 Guide | FDICSignDossier Local</title>
+  <meta name="description" content="Technical DOM pre-check reference for US FDIC 12 CFR Part 328 (§§ 328.4, 328.5, 328.102 · Final Rule 91 FR 3801, mandatory digital compliance April 1, 2027).">
+  <link rel="icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="../"><span class="brand-dot"></span>FDICSignDossier Local</a>
+      <nav class="nav-links">
+        <a href="../">Interactive Workbench</a>
+        <a class="active" href="./">12 CFR Part 328 Guide</a>
+        <a href="../install/">Install Extension</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap">
+      <span class="pill">STATUTORY TECHNICAL REFERENCE &middot; FINAL RULE 91 FR 3801 &middot; MANDATORY APRIL 1, 2027</span>
+      <h1>US FDIC <code>12 CFR Part 328</code> (<code>&sect;&sect; 328.4</code>, <code>328.5</code>, <code>328.102</code>)</h1>
+      <p>How FDICSignDossier Local maps rendered DOM signals, computed contrast, non-deposit signage separation, and fintech pass-through statements to 12 deterministic technical checks (<code>FDIC-01</code>&ndash;<code>FDIC-12</code>).</p>
+      <div class="notice-banner">
+        <strong>Scope Boundary:</strong> Local DOM technical pre-check &amp; evidence dossier ONLY. Does NOT replace Bank CCO review, official FDIC determination, or legal advice.
+      </div>
+    </div>
+  </section>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>Three Core Statutory Anchors (91 FR 3801)</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>12 CFR &sect; 328.5 (Digital Channels)</h3>
+          <p class="sub">Requires the official FDIC digital sign (<code>"FDIC-Insured - Backed by the full faith and credit of the U.S. Government"</code>) clearly, continuously, and conspicuously on homepage, login, and first deposit account-opening pages, plus separated non-deposit signage (<code>"Not a Deposit"</code>, <code>"Not FDIC Insured"</code>, <code>"May Lose Value"</code>) and third-party transition notices.</p>
+        </div>
+        <div class="card">
+          <h3>12 CFR &sect; 328.102 (Subpart B &amp; Fintechs)</h3>
+          <p class="sub">Prohibits implying uninsured products (crypto, stocks, annuities, un-swept fintech balances) are FDIC-insured. Pass-through claims must clearly state the fintech is <strong>not a bank</strong>, name the specific FDIC-insured partner bank, note coverage applies only to partner bank failure, and state pass-through conditions.</p>
+        </div>
+        <div class="card">
+          <h3>12 CFR &sect; 328.4 (ATMs &amp; Like Devices)</h3>
+          <p class="sub">Governs initial-screen digital sign presentation and separation from non-deposit offerings on ATM and web-kiosk interfaces. Effective March 2, 2026 under Final Rule <code>91 FR 3801</code> with mandatory digital channel compliance on <strong>April 1, 2027</strong>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>12 Deterministic DOM Pre-Check Rules (FDIC-01 &ndash; FDIC-12)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Rule</th><th>Severity</th><th>CFR Anchor</th><th>What the Local DOM Scanner Checks</th></tr></thead>
+          <tbody>
+            <tr><td><code>FDIC-01</code></td><td><span class="tag tag-critical">CRITICAL</span></td><td>12 CFR &sect; 328.5</td><td>Visible official FDIC digital sign wording on homepage, login, or first deposit account-opening page (computed visibility filtered).</td></tr>
+            <tr><td><code>FDIC-02</code></td><td><span class="tag tag-high">HIGH</span></td><td>12 CFR &sect; 328.5</td><td>Flags mandatory digital channels displaying only legacy <code>"Member FDIC"</code> text without the official digital sign wording.</td></tr>
+            <tr><td><code>FDIC-03</code></td><td><span class="tag tag-critical">CRITICAL</span></td><td>12 CFR &sect; 328.5</td><td>Detects hidden signs (ancestor/self <code>display:none</code>, <code>opacity:0</code>, closed <code>&lt;details&gt;</code>), tiny text (&lt;11px), or WCAG contrast failures (&lt;4.5 normal / &lt;3.0 large).</td></tr>
+            <tr><td><code>FDIC-04</code></td><td><span class="tag tag-critical">CRITICAL</span></td><td>12 CFR &sect; 328.5</td><td>Flags pages marketing non-deposit products (stocks, mutual funds, crypto, annuities) with zero visible non-deposit signage.</td></tr>
+            <tr><td><code>FDIC-05</code></td><td><span class="tag tag-high">HIGH</span></td><td>12 CFR &sect; 328.5</td><td>Checks non-deposit disclosure for all three mandatory phrases: <code>"Not a Deposit"</code>, <code>"Not FDIC Insured"</code>, and <code>"May Lose Value"</code>.</td></tr>
+            <tr><td><code>FDIC-06</code></td><td><span class="tag tag-high">HIGH</span></td><td>12 CFR &sect; 328.5</td><td>Flags close visual/DOM proximity between the official FDIC digital sign and non-deposit product offers or signage.</td></tr>
+            <tr><td><code>FDIC-07</code></td><td><span class="tag tag-critical">CRITICAL</span></td><td>12 CFR &sect; 328.102</td><td>Detects statements implying crypto, securities, or uninsured nonbank balances are FDIC-insured, with clause-level negation exemption.</td></tr>
+            <tr><td><code>FDIC-08</code></td><td><span class="tag tag-critical">CRITICAL</span></td><td>12 CFR &sect; 328.102</td><td>Checks nonbank/BaaS fintech pages referencing FDIC insurance for a clear <code>"not a bank"</code> disclosure.</td></tr>
+            <tr><td><code>FDIC-09</code></td><td><span class="tag tag-high">HIGH</span></td><td>12 CFR &sect; 328.102</td><td>Verifies pass-through FDIC claims identify the specific FDIC-insured partner bank(s) holding customer deposits.</td></tr>
+            <tr><td><code>FDIC-10</code></td><td><span class="tag tag-high">HIGH</span></td><td>12 CFR &sect; 328.102</td><td>Verifies pass-through claims explain coverage protects only against partner bank failure (not fintech failure) and conditions apply.</td></tr>
+            <tr><td><code>FDIC-11</code></td><td><span class="tag tag-medium">MEDIUM</span></td><td>12 CFR &sect; 328.5</td><td>Checks outbound links to third-party non-deposit platforms for an observable transition / one-time notification cue.</td></tr>
+            <tr><td><code>FDIC-12</code></td><td><span class="tag tag-low">LOW</span></td><td>12 CFR &sect; 328.4</td><td>Advisory check for web-kiosk / ATM initial-screen digital sign and non-deposit screen separation.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Ready to Audit Your Digital Channels Locally?</h2>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="../">Open Interactive Workbench</a>
+        <a class="btn" href="../install/">Install Local MV3 Extension</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div>FDICSignDossier Local v1.0.0 &middot; Local DOM Technical Pre-Check Only &middot; Does NOT replace Bank CCO review, official FDIC determination, or legal advice.</div>
+      <div class="footer-copy">&copy; 2026 DeepFundAI &middot; Original Work. All Rights Reserved. Unauthorized mirroring, scraping, re-uploading, or redistribution is prohibited.</div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "productName": "FDICSignDossier Local",
+  "version": "1.0.0",
+  "market": "GLOBAL",
+  "hostingTrack": "track-a-github-pages",
+  "githubPagesUrl": "https://deepfundai.github.io/site-fdicsigndossier/",
+  "prodUrlReserved": "https://fdicsigndossier.deepfundai.com/",
+  "copyrightNotice": "© 2026 DeepFundAI · Original Work. All Rights Reserved.",
+  "salesEnabled": false,
+  "checkoutEnabled": false,
+  "storeSubmitted": false
+}
