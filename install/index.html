@@ -6,6 +6,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'">
   <title>Install MV3 Extension | FDICSignDossier Local</title>
   <meta name="description" content="Install the 100% local FDICSignDossier Local Chrome/Edge MV3 side panel extension with zero default host_permissions and connect-src 'none'.">
+  <link rel="canonical" href="https://fdicsigndossier.deepfundai.com/install/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Install MV3 Extension | FDICSignDossier Local">
+  <meta property="og:description" content="Install FDICSignDossier Local v1.0.2 Chrome/Edge MV3 side panel extension locally and unlock both Web Workbench and Extension with one offline license token.">
+  <meta property="og:url" content="https://fdicsigndossier.deepfundai.com/install/">
+  <meta property="og:image" content="https://fdicsigndossier.deepfundai.com/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Install MV3 Extension | FDICSignDossier Local">
+  <meta name="twitter:description" content="Install FDICSignDossier Local v1.0.2 Chrome/Edge MV3 side panel extension locally with zero default host_permissions.">
+  <meta name="twitter:image" content="https://fdicsigndossier.deepfundai.com/og-cover.jpg">
   <link rel="icon" href="../favicon.ico">
   <link rel="stylesheet" href="../site.css">
 </head>
@@ -17,6 +27,7 @@
         <a href="../">Interactive Workbench</a>
         <a href="../fdic-part-328-guide/">12 CFR Part 328 Guide</a>
         <a class="active" href="./">Install Extension</a>
+        <a href="../legal.html">Privacy &amp; Refunds</a>
       </nav>
     </div>
   </header>
@@ -27,20 +38,23 @@
       <h1>Install FDICSignDossier Local (Chrome &amp; Edge MV3)</h1>
       <p>Run 100% offline US FDIC <code>12 CFR Part 328</code> (<code>&sect;&sect; 328.4</code>, <code>328.5</code>, <code>328.102</code> &middot; <code>91 FR 3801</code>) DOM pre-checks directly from the browser side panel.</p>
       <div class="notice-banner">
-        <strong>Pre-Launch Status:</strong> Store submission and paid checkout are disabled in <code>v1.0.1</code> (<code>salesEnabled: false</code>, <code>checkoutEnabled: false</code>, <code>storeSubmitted: false</code>).
+        <strong>Pre-Launch Status:</strong> Store submission and paid checkout are disabled in <code>v1.0.2</code> (<code>salesEnabled: false</code>, <code>checkoutEnabled: false</code>, <code>storeSubmitted: false</code>). Prefer zero-install checks? Paste raw HTML or upload a local <code>.html</code> file directly in the <a href="../#workbench">Offline Web Workbench</a>.
       </div>
     </div>
   </section>
 
   <main class="wrap">
     <section class="card">
-      <h2>4-Step Local Unpacked Installation</h2>
+      <h2>4-Step Local Sideload Installation (<code>store.zip</code>) &amp; Dual-Mode Unlock</h2>
       <ol>
-        <li>Extract <code>fdicsigndossier-local-v1.0.1-store.zip</code> into a permanent local directory.</li>
+        <li>Download and extract <code>fdicsigndossier-local-v1.0.2-store.zip</code> (delivered with your Creem order once paid checkout launches) into a permanent local folder.</li>
         <li>Open <code>chrome://extensions</code> or <code>edge://extensions</code> and enable <strong>Developer mode</strong>.</li>
         <li>Click <strong>Load unpacked</strong> and select the extracted folder containing <code>manifest.json</code>.</li>
         <li>Open any bank digital channel or fintech marketing page, click the <strong>FDICSignDossier Local</strong> toolbar icon to open the side panel, select your Audit Profile (<code>both</code> / <code>idi_bank</code> / <code>fintech_baas</code>), and click <strong>Scan Active Page</strong>.</li>
       </ol>
+      <div class="status mt-18">
+        <strong>One Offline Token Unlocks Both Web &amp; Extension:</strong> Once paid checkout opens, exchange your Creem license key at <code>https://activate.deepfundai.com/?app=fdicsign</code> to receive a signed ECDSA P-256 <code>V1.&lt;payload&gt;.&lt;sig&gt;</code> offline token. Open the one-click <code>#unlock=</code> link for the Web Workbench and paste the exact same <code>V1</code> token into the MV3 Side Panel &rarr; Export tab to unlock Solo ($29) or Agency White-Label ($49) 100% offline.
+      </div>
     </section>
 
     <section class="card">
@@ -72,8 +86,8 @@
 
   <footer>
     <div class="wrap">
-      <div>FDICSignDossier Local v1.0.1 &middot; Local DOM Technical Pre-Check Only &middot; Does NOT replace Bank CCO review, official FDIC determination, or legal advice.</div>
-      <div class="footer-copy">&copy; 2026 DeepFundAI &middot; Original Work. All Rights Reserved. Unauthorized mirroring, scraping, re-uploading, or redistribution is prohibited.</div>
+      <div>FDICSignDossier Local v1.0.2 &middot; Local DOM Technical Pre-Check Only &middot; Does NOT replace Bank CCO review, official FDIC determination, or legal advice. &middot; <a href="../legal.html">Privacy, Terms &amp; 14-Day Refunds</a> &middot; <a href="mailto:support@deepfundai.com">support@deepfundai.com</a></div>
+      <div class="footer-copy">&copy; 2026-2027 DeepFundAI &middot; Original Work. All Rights Reserved. Unauthorized mirroring, scraping, re-uploading, or redistribution is prohibited.</div>
     </div>
   </footer>
 </body>

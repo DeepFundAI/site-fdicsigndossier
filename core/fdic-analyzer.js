@@ -1,5 +1,5 @@
 /**
- * FDICSignDossier Local v1.0.1 -- Deterministic Offline US FDIC 12 CFR Part 328
+ * FDICSignDossier Local v1.0.2 -- Deterministic Offline US FDIC 12 CFR Part 328
  * (91 FR 3801) DOM Signage & Pass-Through Disclosure Analyzer + Full-Chain PII Scrubber.
  * Pure ES Module (zero DOM dependencies, zero network calls, 100% ASCII source).
  */

@@ -1,5 +1,5 @@
 /**
- * Pure-local vector A4 White-Label PDF Dossier generator for FDICSignDossier Local v1.0.1
+ * Pure-local vector A4 White-Label PDF Dossier generator for FDICSignDossier Local v1.0.2
  * (US FDIC 12 CFR Part 328 -- 12 CFR \u00a7\u00a7 328.4 / 328.5 / 328.102, Final Rule 91 FR 3801).
  * Zero DOM dependencies, zero network calls, 100% ASCII source.
  *

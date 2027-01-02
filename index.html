@@ -6,12 +6,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'self'; object-src 'none'">
   <title>FDICSignDossier Local — 12 CFR Part 328 Digital Signage &amp; Fintech QA</title>
   <meta name="description" content="100% local Chrome &amp; Edge MV3 DOM pre-check auditor for US FDIC 12 CFR Part 328 (§§ 328.4, 328.5, 328.102 · 91 FR 3801, mandatory April 1, 2027) with white-label PDF &amp; CSV.">
+  <link rel="canonical" href="https://fdicsigndossier.deepfundai.com/">
   <meta property="og:title" content="FDICSignDossier Local — 12 CFR Part 328 Digital Signage &amp; Fintech QA">
   <meta property="og:description" content="Audit official FDIC digital sign placement, non-deposit trio disclosures, and BaaS fintech pass-through claims locally with white-label PDF/CSV.">
-  <meta property="og:image" content="https://deepfundai.github.io/site-fdicsigndossier/og-cover.jpg">
-  <meta property="og:url" content="https://deepfundai.github.io/site-fdicsigndossier/">
+  <meta property="og:image" content="https://fdicsigndossier.deepfundai.com/og-cover.jpg">
+  <meta property="og:url" content="https://fdicsigndossier.deepfundai.com/">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FDICSignDossier Local — 12 CFR Part 328 Digital Signage &amp; Fintech QA">
+  <meta name="twitter:description" content="100% local US FDIC 12 CFR Part 328 (91 FR 3801, mandatory April 1, 2027) DOM pre-check with Paste-HTML workbench and white-label PDF/CSV.">
+  <meta name="twitter:image" content="https://fdicsigndossier.deepfundai.com/og-cover.jpg">
   <link rel="icon" href="./favicon.ico">
   <link rel="stylesheet" href="./site.css">
 </head>
@@ -23,6 +27,7 @@
         <a class="active" href="./">Interactive Workbench</a>
         <a href="./fdic-part-328-guide/">12 CFR Part 328 Guide</a>
         <a href="./install/">Install Extension</a>
+        <a href="./legal.html">Privacy &amp; Refunds</a>
       </nav>
     </div>
   </header>
@@ -45,8 +50,8 @@
 
   <main class="wrap">
     <section id="workbench" class="card">
-      <h2>Interactive Local 12 CFR Part 328 Workbench (5-Page Sample)</h2>
-      <p class="sub">Switch audit profiles (<code>both</code> / <code>idi_bank</code> / <code>fintech_baas</code>) to re-evaluate findings live, or import a JSON snapshot exported from the MV3 side panel. Zero outbound network calls.</p>
+      <h2>Interactive Local 12 CFR Part 328 Workbench (5-Page Sample + Direct HTML Audit)</h2>
+      <p class="sub">Switch audit profiles (<code>both</code> / <code>idi_bank</code> / <code>fintech_baas</code>), paste raw HTML or upload a local <code>.html</code> file for zero-install direct inspection, or import a JSON snapshot exported from the MV3 side panel. Zero outbound network calls.</p>
       <div class="grid-2 mt-18">
         <label class="field">Audit Profile (Live Rule Re-Evaluation)
           <select id="wbAuditProfile">
@@ -57,6 +62,25 @@
         </label>
         <label class="field">Import Extension Snapshot JSON<input id="wbImportJson" type="file" accept=".json,application/json"></label>
       </div>
+      <div class="panel-box">
+        <h3>Zero-Install Direct HTML Audit (Paste Raw HTML or Upload Local <code>.html</code>)</h3>
+        <p class="sub">Parsed 100% locally in browser RAM via <code>DOMParser</code> and evaluated by the exact same <code>core/fdic-analyzer.js</code> engine (zero <code>fetch</code>, zero server upload).</p>
+        <div class="grid-2 mt-18">
+          <label class="field">Simulated Page URL (For Role Inference, e.g. /login or /fintech)
+            <input id="wbPasteUrl" type="text" value="https://bank-channel.example.com/" maxlength="200">
+          </label>
+          <label class="field">Upload Local <code>.html</code> / <code>.htm</code> File
+            <input id="wbHtmlFile" type="file" accept=".html,.htm,text/html">
+          </label>
+        </div>
+        <label class="field mt-18">Paste Raw Bank or Fintech Page HTML
+          <textarea id="wbPasteHtml" placeholder="Paste saved bank homepage, login, non-deposit, or BaaS fintech HTML here and click Analyze HTML Locally..."></textarea>
+        </label>
+        <div class="controls-row">
+          <button id="wbAnalyzeHtmlBtn" class="btn btn-primary" type="button">Analyze HTML Locally</button>
+          <button id="wbResetSampleBtn" class="btn" type="button">Restore 5-Page Sample</button>
+        </div>
+      </div>
       <div class="kpi-grid">
         <div class="kpi"><div class="val" id="wbPages">0</div><div class="lbl">Audited Pages</div></div>
         <div class="kpi"><div class="val" id="wbScore">0</div><div class="lbl">Readiness Score</div></div>
@@ -64,8 +88,18 @@
         <div class="kpi"><div class="val" id="wbFindings">0</div><div class="lbl">Total Findings</div></div>
         <div class="kpi"><div class="val" id="wbTierCap">0 / 0</div><div class="lbl">Pages in PDF</div></div>
       </div>
-      <div class="controls-row">
+      <div id="wbPreviewToggleRow" class="controls-row">
         <label><input type="checkbox" id="wbAgencyToggle"> <strong>Preview Bank &amp; Fintech Agency White-Label Tier</strong> (All pages, unwatermarked PDF + UTF-8 BOM CSV)</label>
+      </div>
+      <div class="panel-box">
+        <h3>Offline ECDSA P-256 License Unlock (<code>#unlock=</code> &amp; Token Paste)</h3>
+        <p class="sub">One signed offline token (<code>V1.&lt;payload&gt;.&lt;sig&gt;</code>, issued via <code>https://activate.deepfundai.com/?app=fdicsign</code> once checkout launches) unlocks both this Web Workbench and the sideloaded <code>fdicsigndossier-local-v1.0.2-store.zip</code> MV3 extension 100% offline. <a href="./install/">View sideload &amp; dual-unlock guide</a>.</p>
+        <div class="controls-row">
+          <input id="wbLicenseInput" type="text" placeholder="Paste signed V1.<payload>.<sig> offline token (or open #unlock= link)">
+          <button id="wbApplyLicenseBtn" class="btn btn-primary" type="button">Verify &amp; Apply Token</button>
+          <button id="wbClearLicenseBtn" class="btn" type="button">Clear Token</button>
+        </div>
+        <div id="wbLicenseStatus" class="sub">Tier: Free Preview (first 3 pages, watermarked PDF, CSV locked). Checkout is disabled in v1.0.2 pre-launch.</div>
       </div>
       <div class="grid-2 mt-18">
         <label class="field">Compliance Consultancy / Team<input id="wbAgencyName" type="text" value="HarborLine Bank Compliance QA" maxlength="80"></label>
@@ -98,15 +132,16 @@
       <h2>Pricing &amp; Pre-Launch Commercial Status</h2>
       <div class="grid-3">
         <div class="card"><h3>Free Preview</h3><p class="sub">First 3 audited pages, watermarked PDF evidence report, full on-screen findings, CSV locked.</p></div>
-        <div class="card"><h3>Solo Compliance / Dev &middot; $29 one-time</h3><p class="sub">Unlimited local pages, clean unwatermarked PDF &amp; UTF-8 BOM CSV exports. Checkout disabled in v1.0.1 pre-launch.</p></div>
-        <div class="card"><h3>Agency White-Label &middot; $49 one-time</h3><p class="sub">Custom team/client/analyst branding, PNG/JPEG logo, unlimited multi-channel batches. Checkout disabled in v1.0.1 pre-launch.</p></div>
+        <div class="card"><h3>Solo Compliance / Dev &middot; $29 one-time</h3><p class="sub">Unlimited local pages, clean unwatermarked PDF (zero Preview badge) &amp; UTF-8 BOM CSV exports. Checkout disabled in v1.0.2 pre-launch.</p></div>
+        <div class="card"><h3>Agency White-Label &middot; $49 one-time</h3><p class="sub">Custom team/client/analyst branding, PNG/JPEG logo, unlimited multi-channel batches. Checkout disabled in v1.0.2 pre-launch.</p></div>
       </div>
+      <p class="sub mt-18">Merchant of Record: <strong>Creem</strong> &middot; <strong>14-Day Full Refund Guarantee</strong> &middot; One offline token unlocks both Web Workbench and <code>store.zip</code> MV3 Extension &middot; <a href="./legal.html">Read Privacy, Terms &amp; 14-Day Refund Policy</a>.</p>
     </section>
   </main>
   <footer>
     <div class="wrap">
-      <div>FDICSignDossier Local v1.0.1 &middot; Local DOM Technical Pre-Check Only &middot; Does NOT replace Bank CCO review, official FDIC determination, or legal advice.</div>
-      <div class="footer-copy">&copy; 2026 DeepFundAI &middot; Original Work. All Rights Reserved. Unauthorized mirroring, scraping, re-uploading, or redistribution is prohibited.</div>
+      <div>FDICSignDossier Local v1.0.2 &middot; Local DOM Technical Pre-Check Only &middot; Does NOT replace Bank CCO review, official FDIC determination, or legal advice. &middot; <a href="./legal.html">Privacy, Terms &amp; 14-Day Refunds</a> &middot; <a href="mailto:support@deepfundai.com">support@deepfundai.com</a></div>
+      <div class="footer-copy">&copy; 2026-2027 DeepFundAI &middot; Original Work. All Rights Reserved. Unauthorized mirroring, scraping, re-uploading, or redistribution is prohibited.</div>
     </div>
   </footer>
   <script src="./vendor/pdf-lib.min.js"></script>

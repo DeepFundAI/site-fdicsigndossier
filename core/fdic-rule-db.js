@@ -1,17 +1,17 @@
 /**
- * FDICSignDossier Local v1.0.1 -- Verified Statutory Rule DB & Offline Banking/BaaS Signature Catalog.
+ * FDICSignDossier Local v1.0.2 -- Verified Statutory Rule DB & Offline Banking/BaaS Signature Catalog.
  * Anchored exclusively to verified US FDIC 12 CFR Part 328 (Final Rule 91 FR 3801,
  * published 2026-01-29, effective 2026-03-02, mandatory digital compliance date 2027-04-01).
  * Pure ES Module (zero DOM, zero network calls, 100% ASCII source).
  */
 
 export const PRODUCT_NAME = 'FDICSignDossier Local';
-export const PRODUCT_VERSION = '1.0.1';
-export const DICTIONARY_UPDATED_AT = '2026-12-27';
+export const PRODUCT_VERSION = '1.0.2';
+export const DICTIONARY_UPDATED_AT = '2027-01-02';
 
-export const COPYRIGHT_NOTICE = '\u00a9 2026 DeepFundAI \u00b7 Original Work. All Rights Reserved.';
+export const COPYRIGHT_NOTICE = '\u00a9 2026-2027 DeepFundAI \u00b7 Original Work. All Rights Reserved.';
 export const COPYRIGHT_NOTICE_FULL =
-  '\u00a9 2026 DeepFundAI \u00b7 Original Work. All Rights Reserved. Unauthorized mirroring, scraping, re-uploading, or redistribution is prohibited.';
+  '\u00a9 2026-2027 DeepFundAI \u00b7 Original Work. All Rights Reserved. Unauthorized mirroring, scraping, re-uploading, or redistribution is prohibited.';
 
 export const STATUTORY_NOTICE =
   'Anchored to US FDIC 12 CFR Part 328 (Final Rule 91 FR 3801, published Jan 29, 2026, effective Mar 2, 2026; mandatory digital compliance date: April 1, 2027): 12 CFR \u00a7 328.4 (ATMs & Like Devices), 12 CFR \u00a7 328.5 (Digital Deposit-Taking Channels), and 12 CFR \u00a7 328.102 (Subpart B Misrepresentation & Pass-Through).';

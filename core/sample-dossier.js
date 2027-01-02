@@ -1,6 +1,6 @@
 /**
  * Built-in 5-page realistic US Bank & BaaS Fintech FDIC 12 CFR Part 328 sample dossier
- * for FDICSignDossier Local v1.0.1.
+ * for FDICSignDossier Local v1.0.2.
  * Coverage:
  * - Page 1: Compliant IDI Bank homepage & account opening entry -> 100/100 PASS (0 false positives)
  * - Page 2: Bank online login with legacy "Member FDIC", ancestor-hidden official sign, low-contrast badge,

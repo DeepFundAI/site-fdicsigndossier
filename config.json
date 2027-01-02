@@ -1,11 +1,13 @@
 {
   "productName": "FDICSignDossier Local",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "market": "GLOBAL",
   "hostingTrack": "track-a-github-pages",
-  "githubPagesUrl": "https://deepfundai.github.io/site-fdicsigndossier/",
-  "prodUrlReserved": "https://fdicsigndossier.deepfundai.com/",
-  "copyrightNotice": "© 2026 DeepFundAI · Original Work. All Rights Reserved.",
+  "productionUrl": "https://fdicsigndossier.deepfundai.com/",
+  "licenseAppId": "fdicsign",
+  "activationPortalUrl": "https://activate.deepfundai.com/?app=fdicsign",
+  "publicKeyJwk": null,
+  "copyrightNotice": "© 2026-2027 DeepFundAI · Original Work. All Rights Reserved.",
   "salesEnabled": false,
   "checkoutEnabled": false,
   "storeSubmitted": false

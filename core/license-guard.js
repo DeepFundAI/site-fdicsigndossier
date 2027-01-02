@@ -1,10 +1,10 @@
 /**
- * Pure offline license guard & capability resolver for FDICSignDossier Local v1.0.1.
+ * Pure offline license guard & capability resolver for FDICSignDossier Local v1.0.2.
+ * Supports signed ECDSA P-256 offline tokens (V1.<payload>.<sig>, app="fdicsign", tier="solo"|"agency")
+ * and pre-launch local evaluation keys (strictly rejected when checkoutEnabled === true).
  * Zero network calls, zero DOM dependencies, 100% ASCII.
- * Formats:
- * - Solo ($29):   FDIC-SOLO-XXXX-XXXX-CCCC
- * - Agency ($49): FDIC-AGCY-XXXX-XXXX-CCCC
  */
+import { OFFLINE_LICENSE_CONFIG } from './offline-license.js';
 
 export const TIERS = Object.freeze({
   FREE: 'free',
@@ -86,10 +86,23 @@ export function generateDemoSoloKey(seg1 = 'DEMO', seg2 = '2026') {
 export const SAMPLE_OFFLINE_EVAL_KEY = generateDemoAgencyKey('DEMO', '2026');
 export const SAMPLE_SOLO_EVAL_KEY = generateDemoSoloKey('DEMO', '2026');
 
-export function validateLicenseKey(key) {
+export function validateLicenseKey(key, opts = {}) {
+  const checkoutEnabled = Boolean(
+    opts && typeof opts === 'object' && opts.checkoutEnabled !== undefined
+      ? opts.checkoutEnabled
+      : COMMERCIAL_FLAGS.checkoutEnabled
+  );
   const normalizedKey = String(key || '').trim().toUpperCase();
   if (!normalizedKey) {
     return { valid: false, normalizedKey: '', tier: TIERS.FREE, reason: 'Empty license key.' };
+  }
+  if (checkoutEnabled) {
+    return {
+      valid: false,
+      normalizedKey,
+      tier: TIERS.FREE,
+      reason: 'Legacy pre-launch keys are disabled when checkout is enabled. Use a signed V1 offline token.',
+    };
   }
   const match = KEY_PATTERN.exec(normalizedKey);
   if (!match) {
@@ -97,7 +110,7 @@ export function validateLicenseKey(key) {
       valid: false,
       normalizedKey,
       tier: TIERS.FREE,
-      reason: 'Invalid format. Expected FDIC-AGCY-XXXX-XXXX-CCCC or FDIC-SOLO-XXXX-XXXX-CCCC.',
+      reason: 'Invalid format. Expected a signed V1 offline token or pre-launch key (FDIC-AGCY/SOLO-XXXX-XXXX-CCCC).',
     };
   }
   const [, planCode, seg1, seg2, providedChecksum] = match;
@@ -117,16 +130,63 @@ export function validateLicenseKey(key) {
     tier,
     reason:
       tier === TIERS.AGENCY_PREVIEW
-        ? 'Valid offline Bank & Fintech Agency White-Label license key.'
-        : 'Valid offline Solo license key.',
+        ? 'Valid pre-launch offline Bank & Fintech Agency White-Label evaluation key.'
+        : 'Valid pre-launch offline Solo evaluation key.',
   };
+}
+
+function resolveVerifiedTokenTier(verifiedToken) {
+  if (!verifiedToken || typeof verifiedToken !== 'object') return null;
+  const payload = verifiedToken.payload && typeof verifiedToken.payload === 'object'
+    ? verifiedToken.payload
+    : verifiedToken;
+  if (payload.app !== OFFLINE_LICENSE_CONFIG.appId) return null;
+  if (payload.tier === 'agency') return TIERS.AGENCY_PREVIEW;
+  if (payload.tier === 'solo') return TIERS.SOLO;
+  return null;
 }
 
 export function getTierCapabilities(state = {}) {
   const src = state && typeof state === 'object' ? state : {};
-  const keyCheck = src.licenseKey ? validateLicenseKey(src.licenseKey) : { valid: false, tier: TIERS.FREE };
-  const checkoutEnabled = Boolean(src.checkoutEnabled);
-  const evalToggleActive = Boolean(src.offlineAgencyPreview) && !checkoutEnabled;
+  const checkoutEnabled = Boolean(
+    src.checkoutEnabled !== undefined ? src.checkoutEnabled : COMMERCIAL_FLAGS.checkoutEnabled
+  );
+  const tokenTier = resolveVerifiedTokenTier(src.verifiedToken || src.offlineTokenPayload);
+
+  if (tokenTier === TIERS.AGENCY_PREVIEW) {
+    return Object.freeze({
+      tier: TIERS.AGENCY_PREVIEW,
+      watermarkPdf: false,
+      maxPdfPages: Number.POSITIVE_INFINITY,
+      maxPdfFindings: Number.POSITIVE_INFINITY,
+      allowUnlimitedBatch: true,
+      allowFullRegister: true,
+      allowWhiteLabel: true,
+      allowCsvExport: true,
+      unlockedBy: 'ecdsa_agency_token',
+    });
+  }
+
+  if (tokenTier === TIERS.SOLO) {
+    return Object.freeze({
+      tier: TIERS.SOLO,
+      watermarkPdf: false,
+      maxPdfPages: Number.POSITIVE_INFINITY,
+      maxPdfFindings: Number.POSITIVE_INFINITY,
+      allowUnlimitedBatch: true,
+      allowFullRegister: true,
+      allowWhiteLabel: false,
+      allowCsvExport: true,
+      unlockedBy: 'ecdsa_solo_token',
+    });
+  }
+
+  // Strictly block legacy FNV-1a keys and evaluation toggles once checkoutEnabled === true.
+  const keyCheck = !checkoutEnabled && src.licenseKey
+    ? validateLicenseKey(src.licenseKey, { checkoutEnabled: false })
+    : { valid: false, tier: TIERS.FREE };
+  const evalToggleActive = !checkoutEnabled && Boolean(src.offlineAgencyPreview);
+  const evalSoloActive = !checkoutEnabled && Boolean(src.offlineSoloPreview);
 
   if ((keyCheck.valid && keyCheck.tier === TIERS.AGENCY_PREVIEW) || evalToggleActive) {
     return Object.freeze({
@@ -142,7 +202,7 @@ export function getTierCapabilities(state = {}) {
     });
   }
 
-  if (keyCheck.valid && keyCheck.tier === TIERS.SOLO) {
+  if ((keyCheck.valid && keyCheck.tier === TIERS.SOLO) || evalSoloActive) {
     return Object.freeze({
       tier: TIERS.SOLO,
       watermarkPdf: false,
@@ -152,7 +212,7 @@ export function getTierCapabilities(state = {}) {
       allowFullRegister: true,
       allowWhiteLabel: false,
       allowCsvExport: true,
-      unlockedBy: 'offline_solo_key',
+      unlockedBy: keyCheck.valid ? 'offline_solo_key' : 'offline_solo_toggle',
     });
   }
 

@@ -1,6 +1,6 @@
-FDICSignDossier Local v1.0.1 -- Third-Party Software Notices
+FDICSignDossier Local v1.0.2 -- Third-Party Software Notices
 ============================================================
-Copyright (c) 2026 DeepFundAI. Original Work. All Rights Reserved.
+Copyright (c) 2026-2027 DeepFundAI. Original Work. All Rights Reserved.
 
 1. pdf-lib (v1.17.1)
    - Website: https://pdf-lib.js.org/

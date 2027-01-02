@@ -1,5 +1,5 @@
 /**
- * Pure-local A4 PDF layout & WinAnsi geometry utilities for FDICSignDossier Local v1.0.1.
+ * Pure-local A4 PDF layout & WinAnsi geometry utilities for FDICSignDossier Local v1.0.2.
  * Zero DOM dependencies, zero network calls, 100% ASCII source.
  *
  * Guarantees:

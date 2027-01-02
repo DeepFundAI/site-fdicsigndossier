@@ -1,5 +1,5 @@
 /**
- * FDICSignDossier Local v1.0.1 -- Core Dossier Model, Strict Brand Validation (zero .slice() truncation),
+ * FDICSignDossier Local v1.0.2 -- Core Dossier Model, Strict Brand Validation (zero .slice() truncation),
  * Strict Contact Email PII Guard (#2035 P2-2 + #2064 P2-2: blocks compact, non-plus delimited & letter-adjacent phones),
  * Strict Batch Snapshot Validation, Full-Chain PII Scrubbing, Tier Slicing, and SHA-256 Fingerprinting.
  * Pure ES Module (zero DOM dependencies, zero network calls, 100% ASCII source).
@@ -448,7 +448,7 @@ export function buildFdicDossier(snapshotOrDossier, brandInput, options = {}) {
   const generatedAt = safeScalarString(options.generatedAt || snapshotOrDossier?.generatedAt, new Date().toISOString());
 
   return {
-    schemaVersion: '1.0.1',
+    schemaVersion: '1.0.2',
     product: PRODUCT_NAME,
     version: PRODUCT_VERSION,
     copyrightNotice: COPYRIGHT_NOTICE,

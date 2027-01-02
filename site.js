@@ -1,11 +1,28 @@
 import { DEFAULT_BRAND_CONFIG, FIELD_LIMITS, buildFdicDossier, normalizeFdicBatch, validateBrandConfig, validateFdicBatchInput } from './core/fdic-dossier-model.js';
 import { FDIC_RULES, PLATFORM_SIGNATURES, normalizeAuditProfile } from './core/fdic-rule-db.js';
 import { exportFdicPageMatrixCsv, exportRemediationRegisterCsv } from './core/csv-exporter.js';
-import { getTierCapabilities } from './core/license-guard.js';
+import { COMMERCIAL_FLAGS, getTierCapabilities, validateLicenseKey } from './core/license-guard.js';
+import {
+  OFFLINE_LICENSE_CONFIG,
+  clearStoredLicenseToken,
+  consumeUnlockHashAndVerify,
+  loadVerifiedStoredLicense,
+  saveStoredLicenseToken,
+  verifyOfflineLicenseToken,
+} from './core/offline-license.js';
 import { generateFdicDossierPdf } from './core/pdf-dossier.js';
 import { getSampleFdicBatchSnapshot } from './core/sample-dossier.js';
+import { parsePastedHtmlOffline } from './site-paste-parser.js';
 
-const state = { logoDataUrl: '', auditProfile: 'both', snapshot: getSampleFdicBatchSnapshot(), dossier: null };
+const state = {
+  logoDataUrl: '',
+  auditProfile: 'both',
+  checkoutEnabled: Boolean(COMMERCIAL_FLAGS.checkoutEnabled),
+  verifiedToken: null,
+  legacyLicenseKey: '',
+  snapshot: getSampleFdicBatchSnapshot(),
+  dossier: null,
+};
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function setStatus(msg, isErr = false) {
@@ -31,7 +48,38 @@ function currentBrand() {
     auditProfile: state.auditProfile,
   };
 }
-const currentCaps = () => getTierCapabilities({ offlineAgencyPreview: document.getElementById('wbAgencyToggle').checked, checkoutEnabled: false });
+const currentCaps = () => getTierCapabilities({
+  verifiedToken: state.verifiedToken,
+  licenseKey: state.checkoutEnabled ? '' : state.legacyLicenseKey,
+  offlineAgencyPreview: !state.checkoutEnabled && Boolean(document.getElementById('wbAgencyToggle')?.checked),
+  checkoutEnabled: state.checkoutEnabled,
+});
+
+function syncLicenseUi(note = '') {
+  const toggleRow = document.getElementById('wbPreviewToggleRow');
+  const toggleEl = document.getElementById('wbAgencyToggle');
+  if (toggleRow) toggleRow.classList.toggle('hidden', state.checkoutEnabled);
+  if (state.checkoutEnabled && toggleEl) toggleEl.checked = false;
+  const statusEl = document.getElementById('wbLicenseStatus');
+  if (!statusEl) return;
+  const caps = currentCaps();
+  if (note) {
+    statusEl.textContent = note;
+    return;
+  }
+  if (caps.unlockedBy === 'ecdsa_agency_token' || caps.unlockedBy === 'ecdsa_solo_token') {
+    const ord = state.verifiedToken?.ord || 'offline';
+    statusEl.textContent = `Unlocked offline via signed ECDSA P-256 token (${caps.tier}, order ${ord}).`;
+  } else if (caps.unlockedBy === 'offline_solo_key') {
+    statusEl.textContent = 'Tier: Solo ($29) pre-launch evaluation unlocked (unlimited pages, clean zero-Preview PDF & CSV).';
+  } else if (caps.unlockedBy === 'offline_agency_key' || caps.unlockedBy === 'offline_eval_toggle') {
+    statusEl.textContent = 'Tier: Agency White-Label ($49) pre-launch preview active (custom branding, logo, unwatermarked PDF & CSV).';
+  } else {
+    statusEl.textContent = state.checkoutEnabled
+      ? 'Tier: Free Preview (first 3 pages, watermarked PDF, CSV locked). Paste a signed V1 offline token to unlock.'
+      : 'Tier: Free Preview (first 3 pages, watermarked PDF, CSV locked). Checkout is disabled in v1.0.2 pre-launch.';
+  }
+}
 
 function validateBrandUi() {
   const check = validateBrandConfig(currentBrand());
@@ -97,16 +145,150 @@ function rebuildAndRender() {
   renderTables();
 }
 
-function setupWorkbench() {
-  document.getElementById('wbAuditProfile').value = state.auditProfile;
+function runOfflineHtmlAudit(htmlStr, rawUrl, sourceLabel) {
+  const raw = String(htmlStr || '').trim();
+  if (!raw) {
+    setStatus('Paste HTML markup or choose a local .html file first.', true);
+    return;
+  }
+  const pageSnap = parsePastedHtmlOffline(raw, rawUrl);
+  state.snapshot = normalizeFdicBatch({
+    batchName: `Direct Offline HTML Audit (${sourceLabel})`,
+    auditedAt: new Date().toISOString(),
+    auditProfile: state.auditProfile,
+    pages: [pageSnap],
+  });
   rebuildAndRender();
+  const p0 = state.dossier.pages[0];
+  setStatus(
+    `Analyzed ${sourceLabel} locally: role=${p0?.pageRole || 'general'}, score=${state.dossier.score} (${state.dossier.grade}), findings=${state.dossier.summary.totalFindings}.`
+  );
+}
+
+async function setupWorkbench() {
+  document.getElementById('wbAuditProfile').value = state.auditProfile;
+  const verifyOpts = {
+    expectedApp: OFFLINE_LICENSE_CONFIG.appId,
+    allowedTiers: OFFLINE_LICENSE_CONFIG.allowedTiers,
+    publicKeyJwk: OFFLINE_LICENSE_CONFIG.publicKeyJwk,
+    storageKey: OFFLINE_LICENSE_CONFIG.storageKey,
+  };
+  let initialLicenseNote = '';
+  const handleUnlockHash = async () => {
+    const hashRes = await consumeUnlockHashAndVerify(verifyOpts);
+    if (!hashRes.attempted) return null;
+    let note = '';
+    if (hashRes.ok) {
+      state.verifiedToken = hashRes.payload;
+      note = `Unlocked ${hashRes.payload.tier.toUpperCase()} tier offline from #unlock link (order ${hashRes.payload.ord}).`;
+    } else {
+      note = hashRes.reason === 'public_key_not_configured'
+        ? 'Unlock hash cleared from URL. Production ECDSA verification key is not yet configured in v1.0.2 pre-launch.'
+        : `Unlock hash cleared from URL, but token was rejected (${hashRes.reason}).`;
+    }
+    return { hashRes, note };
+  };
+  const firstHash = await handleUnlockHash();
+  if (firstHash) {
+    initialLicenseNote = firstHash.note;
+  } else {
+    const storedRes = await loadVerifiedStoredLicense(verifyOpts);
+    if (storedRes.active) state.verifiedToken = storedRes.payload;
+  }
+  syncLicenseUi(initialLicenseNote);
+  rebuildAndRender();
+  if (initialLicenseNote) setStatus(initialLicenseNote, Boolean(firstHash && !firstHash.hashRes.ok));
+
+  window.addEventListener('hashchange', async () => {
+    const nextHash = await handleUnlockHash();
+    if (!nextHash) return;
+    syncLicenseUi(nextHash.note);
+    renderTables();
+    setStatus(nextHash.note, !nextHash.hashRes.ok);
+  });
 
   document.getElementById('wbAuditProfile').addEventListener('change', (e) => {
     state.auditProfile = normalizeAuditProfile(e.target.value);
     rebuildAndRender();
     setStatus(`Re-evaluated batch under "${state.auditProfile}" profile (${state.dossier.summary.totalFindings} active findings, score ${state.dossier.score}).`);
   });
-  document.getElementById('wbAgencyToggle').addEventListener('change', () => renderTables());
+  document.getElementById('wbAgencyToggle').addEventListener('change', () => {
+    syncLicenseUi();
+    renderTables();
+  });
+
+  document.getElementById('wbAnalyzeHtmlBtn').addEventListener('click', () => {
+    runOfflineHtmlAudit(
+      document.getElementById('wbPasteHtml').value,
+      document.getElementById('wbPasteUrl').value,
+      'pasted HTML'
+    );
+  });
+  document.getElementById('wbResetSampleBtn').addEventListener('click', () => {
+    document.getElementById('wbPasteHtml').value = '';
+    const htmlFileEl = document.getElementById('wbHtmlFile');
+    if (htmlFileEl) htmlFileEl.value = '';
+    state.snapshot = getSampleFdicBatchSnapshot();
+    rebuildAndRender();
+    setStatus('Restored built-in 5-page 12 CFR Part 328 sample batch.');
+  });
+  const htmlFileInput = document.getElementById('wbHtmlFile');
+  if (htmlFileInput) {
+    htmlFileInput.addEventListener('change', () => {
+      const f = htmlFileInput.files && htmlFileInput.files[0];
+      if (!f) return;
+      if (f.size === 0 || f.size > 2 * 1024 * 1024) {
+        setStatus(`BLOCKED: Local HTML file must be 1 byte..2 MB (got ${f.size} bytes).`, true);
+        htmlFileInput.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => { setStatus('Failed to read local HTML file.', true); htmlFileInput.value = ''; };
+      reader.onload = () => {
+        const htmlText = String(reader.result || '');
+        document.getElementById('wbPasteHtml').value = htmlText;
+        runOfflineHtmlAudit(htmlText, document.getElementById('wbPasteUrl').value, f.name);
+        htmlFileInput.value = '';
+      };
+      reader.readAsText(f);
+    });
+  }
+
+  document.getElementById('wbApplyLicenseBtn').addEventListener('click', async () => {
+    const raw = document.getElementById('wbLicenseInput').value.trim();
+    if (!raw) { setStatus('Paste a signed V1 offline license token first.', true); return; }
+    if (raw.startsWith('V1.')) {
+      const res = await verifyOfflineLicenseToken(raw, verifyOpts);
+      if (!res.ok) {
+        const msg = res.reason === 'public_key_not_configured'
+          ? 'Production ECDSA verification key is not yet configured in v1.0.2 pre-launch.'
+          : `Offline token rejected (${res.reason}).`;
+        syncLicenseUi(msg); setStatus(msg, true); return;
+      }
+      state.verifiedToken = res.payload;
+      state.legacyLicenseKey = '';
+      saveStoredLicenseToken(OFFLINE_LICENSE_CONFIG.storageKey, res.token);
+      syncLicenseUi(); renderTables();
+      setStatus(`Unlocked ${res.payload.tier.toUpperCase()} tier offline (order ${res.payload.ord}).`);
+      return;
+    }
+    const chk = validateLicenseKey(raw, { checkoutEnabled: state.checkoutEnabled });
+    if (!chk.valid) { syncLicenseUi(chk.reason); setStatus(chk.reason, true); return; }
+    state.legacyLicenseKey = chk.normalizedKey;
+    state.verifiedToken = null;
+    syncLicenseUi(); renderTables();
+    setStatus(chk.reason);
+  });
+  document.getElementById('wbClearLicenseBtn').addEventListener('click', () => {
+    state.verifiedToken = null;
+    state.legacyLicenseKey = '';
+    clearStoredLicenseToken(OFFLINE_LICENSE_CONFIG.storageKey);
+    document.getElementById('wbLicenseInput').value = '';
+    const tEl = document.getElementById('wbAgencyToggle');
+    if (tEl) tEl.checked = false;
+    syncLicenseUi(); renderTables();
+    setStatus('Cleared offline token and reverted to Free Preview tier.');
+  });
 
   const lookupInput = document.getElementById('wbLookupInput'), lookupOut = document.getElementById('wbLookupOutput');
   lookupInput.addEventListener('input', () => {
@@ -168,7 +350,7 @@ function setupWorkbench() {
       const caps = currentCaps();
       const res = await generateFdicDossierPdf(state.dossier, { brand: check.normalized, capabilities: caps, PDFLib: globalThis.PDFLib });
       const bytes = res.pdfBytes || res.bytes, sha = res.effectiveSha256 || res.fingerprintSha256 || res.sha256 || '';
-      const suffix = caps.allowWhiteLabel ? 'agency-whitelabel' : 'free-preview';
+      const suffix = caps.allowWhiteLabel ? 'agency-whitelabel' : caps.tier === 'solo' ? 'solo' : 'free-preview';
       downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `fdicsigndossier-${state.auditProfile}-${suffix}.pdf`);
       setStatus(`Downloaded ${state.auditProfile} ${suffix} PDF (${bytes.length} bytes, SHA-256: ${sha.slice(0, 12)}...).`);
     } catch (err) { setStatus(String(err?.message || err), true); } finally { btn.disabled = false; }
